@@ -18,7 +18,8 @@ df_noSterile <- df %>%
   filter(ExpFungSource != "Wsterile" & ExpFungSource != "NWsterile") %>%
   mutate(FullExpTrt = gsub("-", "_", FullExpTrt),
          wet_root_shoot = ifelse(wet_root_shoot == "Inf", NA,
-                                 ifelse(wet_root_shoot > 20, NA, wet_root_shoot)))
+                                 ifelse(wet_root_shoot > 20, NA, wet_root_shoot)),
+         AMF_asep_total = AMF_asep_plant + AMF_asep_noplant)
 
 ###############
 # Anet - general
@@ -51,7 +52,7 @@ cld(emmeans(anet_tri, pairwise~PlantGMTrt*ExpFungSource), alpha = 0.15)
 # Anet - AMF
 ###############
 # Model
-anet_tri_amf <- lmer(log(anet + 1) ~ ExpFungSource * AMF_asep_plant + (1 | machine) + (1 | plot_field), 
+anet_tri_amf <- lmer(log(anet + 1) ~ ExpFungSource * AMF_asep_total + (1 | machine) + (1 | plot_field), 
                  data = df_noSterile)
 
 # Check normality assumptions
@@ -66,6 +67,8 @@ outlierTest(anet_tri_amf)
 summary(anet_tri_amf)
 Anova(anet_tri_amf)
 
+# Post-hoc tests
+test(emtrends(anet_tri_amf, ~ExpFungSource,  "AMF_asep_total"))
 
 ###############
 # gsw
@@ -119,7 +122,7 @@ cld(emmeans(iwue_tri, pairwise~PlantGMTrt*ExpSoilSource), alpha = 0.2)
 # Vcmax25
 ###############
 vcmax_tri <- lmer(log(vcmax25) ~ PlantGMTrt * ExpSoilSource * ExpFungSource + 
-                    wet_rhizome_mass_g + (1 | machine) + (1 | plot_field), 
+                    AMF_asep_total + ExpFungSource:AMF_asep_total + (1 | machine) + (1 | plot_field), 
                   data = df_noSterile)
 
 # Check normality assumptions
@@ -144,7 +147,7 @@ cld(emmeans(vcmax_tri, pairwise~PlantGMTrt*ExpFungSource), alpha = 0.1)
 ###############
 # Vcmax25 - AM hyphae
 ###############
-vcmax_tri_amf <- lmer(log(vcmax25) ~ ExpFungSource * AMF_asep_plant + (1 | machine) + (1 | plot_field), 
+vcmax_tri_amf <- lmer(log(vcmax25) ~ ExpFungSource * AMF_asep_total + (1 | machine) + (1 | plot_field), 
                       data = df_noSterile)
 
 # Check normality assumptions
@@ -159,7 +162,7 @@ outlierTest(vcmax_tri_amf)
 Anova(vcmax_tri_amf)
 
 # Post-hoc tests
-test(emtrends(vcmax_tri_amf, ~ExpFungSource, "AMF_asep_plant"))
+test(emtrends(vcmax_tri_amf, ~ExpFungSource, "AMF_asep_total"))
 
 ###############
 # Jmax
@@ -190,7 +193,7 @@ cld(emmeans(jmax_tri, pairwise~PlantGMTrt*ExpSoilSource), alpha = 0.2)
 ###############
 # Jmax25 - AM hyphae
 ###############
-jmax_tri_amf <- lmer(log(jmax25) ~ ExpFungSource * AMF_asep_plant + (1 | machine) + (1 | plot_field), 
+jmax_tri_amf <- lmer(log(jmax25) ~ ExpFungSource * AMF_asep_total + (1 | machine) + (1 | plot_field), 
                       data = df_noSterile)
 
 # Check normality assumptions
@@ -205,7 +208,7 @@ outlierTest(jmax_tri_amf)
 Anova(jmax_tri_amf)
 
 # Post-hoc tests
-test(emtrends(jmax_tri_amf, ~ExpFungSource, "AMF_asep_plant"))
+test(emtrends(jmax_tri_amf, ~ExpFungSource, "AMF_asep_total"))
 
 ###############
 # Jmax:Vcmax
@@ -230,8 +233,6 @@ r.squaredGLMM(jmaxvcmax_tri)
 # Pairwise comparisons
 cld(emmeans(jmaxvcmax_tri, pairwise~PlantGMTrt*ExpSoilSource, type = "response"))
 
-
-
 ###############
 # Nmass
 ###############
@@ -254,6 +255,11 @@ Anova(nmass_tri)
 
 # Post-hoc comparisons
 cld(emmeans(nmass_tri, pairwise~ExpFungSource*PlantGMTrt, type = "response"))
+
+###############
+# Nmass - AMF
+###############
+
 
 ###############
 # Marea
@@ -483,3 +489,89 @@ Anova(lar_tri)
 
 # Post hoc comparisons
 emmeans(lar_tri, pairwise~ExpSoilSource, type = "response")
+
+###############
+# Canopy photosynthesis
+###############
+df_noSterile$canopy_A_mmols[c(78)] <- NA
+
+canopy_tri <- lmer(canopy_A_mmols ~ PlantGMTrt * ExpSoilSource * ExpFungSource + (1 | machine) +
+                  (1 | plot_field), data = df_noSterile)
+
+# Check normality assumptions
+plot(canopy_tri)
+qqnorm(residuals(canopy_tri))
+qqline(residuals(canopy_tri))
+hist(residuals(canopy_tri))
+shapiro.test(residuals(canopy_tri))
+outlierTest(canopy_tri)
+
+# Model output
+summary(canopy_tri)
+Anova(canopy_tri)
+
+# Post hoc comparisons
+emmeans(lar_tri, pairwise~ExpSoilSource, type = "response")
+
+###############
+# Canopy photosynthesis
+###############
+df_noSterile$canopy_A_mmols[c(78)] <- NA
+
+canopy_tri_amf <- lmer(log(canopy_A_mmols + 1) ~ ExpFungSource * AMF_asep_plant + (1 | machine) +
+                     (1 | plot_field), data = df_noSterile)
+
+# Check normality assumptions
+plot(canopy_tri_amf)
+qqnorm(residuals(canopy_tri_amf))
+qqline(residuals(canopy_tri_amf))
+hist(residuals(canopy_tri_amf))
+shapiro.test(residuals(canopy_tri_amf))
+outlierTest(canopy_tri_amf)
+
+# Model output
+summary(canopy_tri_amf)
+Anova(canopy_tri_amf)
+
+# Post hoc comparisons
+test(emtrends(canopy_tri_amf, ~ExpFungSource, "AMF_asep_plant"))
+
+###############
+# Canopy photosynthesis - AMF
+###############
+df_noSterile$canopy_A_mmols[c(78)] <- NA
+
+canopy_tri_amf <- lmer(canopy_A_mmols ~ PlantGMTrt * ExpFungSource * ExpSoilSource + (1 | machine) +
+                         (1 | plot_field), data = df_noSterile)
+
+# Check normality assumptions
+plot(canopy_tri)
+qqnorm(residuals(canopy_tri))
+qqline(residuals(canopy_tri))
+hist(residuals(canopy_tri))
+shapiro.test(residuals(canopy_tri))
+outlierTest(canopy_tri)
+
+# Model output
+summary(canopy_tri)
+Anova(canopy_tri)
+
+##############################################################################
+# AM fungal hyphae
+##############################################################################
+# Model
+amf_hyphae_tri <- lmer(AMF_asep_plant ~ PlantGMTrt * ExpSoilSource * ExpFungSource + 
+                         wet_rhizome_mass_g + (1 | plot_field), 
+                       data = df_noSterile)
+
+# Check normality assumptions
+plot(amf_hyphae_tri)
+qqnorm(residuals(amf_hyphae_tri))
+qqline(residuals(amf_hyphae_tri))
+hist(residuals(amf_hyphae_tri))
+shapiro.test(residuals(amf_hyphae_tri))
+outlierTest(amf_hyphae_tri)
+
+# Model output
+summary(amf_hyphae_tri)
+Anova(amf_hyphae_tri)

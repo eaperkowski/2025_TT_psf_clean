@@ -11,7 +11,7 @@ library(car)
 library(emmeans)
 
 # Load function for cleaning raw LI-6800 files
-source("../../functions/clean_licor_files.R")
+source("../../r_functions/clean_licor_files.R")
 
 # Load function for temperature standardizing (probably not needed)
 source("../../functions/temp_standardize.R")
@@ -24,11 +24,11 @@ trt_summary <- read.csv("../../data/2025_2026/TT25_tri_trt_list.csv")
 head(trt_summary)
 
 # Clean raw LI-6800 files
-## clean_licor_files(directory_path = "../../data/2025_2026/li6800/raw/",
-##                   write_directory = "../../data/2025_2026/li6800/clean/")
+clean_licor_files(directory_path = "../li6800/raw/mai/",
+                  write_directory = "../li6800/clean/mai/")
 
 # Create dataframe that merges all cleaned LI-6800 files together
-files <- list.files(path = "../../data/2025_2026/li6800/clean/",
+files_ <- list.files(path = "../../data/2025_2026/li6800/clean/",
                       recursive = T,
                       pattern = "\\.csv$",
                       full.names = T)
